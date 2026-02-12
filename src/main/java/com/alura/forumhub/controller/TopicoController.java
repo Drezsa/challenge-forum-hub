@@ -9,6 +9,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.stereotype.Repository;
 import org.springframework.web.bind.annotation.*;
 import com.alura.forumhub.repository.TopicoRepository;
 import com.alura.forumhub.model.Topico;
@@ -108,7 +109,6 @@ public class TopicoController {
                     .body("Tópico duplicado");
         }
 
-        // Atualização dos campos
         topico.setTitulo(dadosAtualizados.getTitulo());
         topico.setMensagem(dadosAtualizados.getMensagem());
         topico.setAutor(dadosAtualizados.getAutor());
@@ -116,6 +116,18 @@ public class TopicoController {
         topico.setEstado(dadosAtualizados.getEstado());
 
         return ResponseEntity.ok(topico);
+    }
+
+    @DeleteMapping("/{id}")
+    @Transactional
+    public ResponseEntity<?> excluir(@PathVariable Long id){
+        Optional<Topico> topicoOptional = topicoRepository.findById(id);
+
+        if (topicoOptional.isPresent()) {
+            topicoRepository.deleteById(id);
+            return ResponseEntity.noContent().build();
+        }
+        return ResponseEntity.notFound().build();
     }
 
 
