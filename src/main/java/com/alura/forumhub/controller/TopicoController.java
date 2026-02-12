@@ -1,5 +1,9 @@
 package com.alura.forumhub.controller;
 
+import com.alura.forumhub.dto.DadosAtualizacaoDoTopico;
+import com.alura.forumhub.dto.DadosCadratroTopico;
+import com.alura.forumhub.dto.DadosDetalhamentoDoTopico;
+import com.alura.forumhub.dto.DadosListagemDoTopico;
 import jakarta.transaction.Transactional;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -9,7 +13,6 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.stereotype.Repository;
 import org.springframework.web.bind.annotation.*;
 import com.alura.forumhub.repository.TopicoRepository;
 import com.alura.forumhub.model.Topico;
@@ -28,16 +31,25 @@ public class TopicoController {
 
     @PostMapping
     @Transactional
-    public ResponseEntity<?> criarTopico(@RequestBody @Valid Topico topico) {
+    public ResponseEntity<?> criarTopico(@RequestBody @Valid DadosCadratroTopico dados) {
 
-        if (topicoRepository.existsByTituloAndMensagem(topico.getTitulo(), topico.getMensagem())) {
+        //verificar duplicidade
+        if (topicoRepository.existsByTituloAndMensagem(dados.titulo(), dados.mensagem())) {
+
             return ResponseEntity
                     .status(HttpStatus.CONFLICT)
                     .body("Tópico duplicado: já existe um tópico com mesmo título e mensagem");
         }
 
-        // Definir data de criação automaticamente
-        topico.setDataCriacao(LocalDateTime.now());
+        // criando entidade topico a partir do DTO
+        Topico topico = new Topico(null,
+                dados.titulo(),
+                dados.mensagem(),
+                LocalDateTime.now(),"ABERTO",
+                dados.autor(),
+                dados.curso());
+
+        //topico.setDataCriacao(LocalDateTime.now());
 
         // Salvar no banco de dados
         Topico topicoSalvo = topicoRepository.save(topico);
@@ -46,44 +58,123 @@ public class TopicoController {
     }
 
     @GetMapping
-    public List<Topico> listarTopicos() {
-        return topicoRepository.findAll();
+    public List<DadosListagemDoTopico> listarTopicos() {
+        return topicoRepository.findAll()
+                .stream()
+                .map(t -> new DadosListagemDoTopico(
+                        t.getId(),
+                        t.getTitulo(),
+                        t.getMensagem(),
+                        t.getDataCriacao(),
+                        t.getEstado(),
+                        t.getAutor(),
+                        t.getCurso()
+                ))
+                .toList();
     }
+
+
+    //public List<Topico> listarTopicos() {
+       // return topicoRepository.findAll();
+    //}
+
+    //@GetMapping("/recentes")
+    //public List<Topico> listarRecentes() {
+      //  return topicoRepository.findTop10ByOrderByDataCriacaoAsc();
+    //}
 
     @GetMapping("/recentes")
-    public List<Topico> listarRecentes() {
-        return topicoRepository.findTop10ByOrderByDataCriacaoAsc();
+    public List<DadosListagemDoTopico> listarRecentes() {
+        return topicoRepository.findTop10ByOrderByDataCriacaoAsc()
+                .stream()
+                .map(t -> new DadosListagemDoTopico(
+                        t.getId(),
+                        t.getTitulo(),
+                        t.getMensagem(),
+                        t.getDataCriacao(),
+                        t.getEstado(),
+                        t.getAutor(),
+                        t.getCurso()
+                ))
+                .toList();
     }
+
+
+    //@GetMapping("/buscar")
+    //public List<Topico> buscar(@RequestParam String curso, @RequestParam int ano) {
+    //    return topicoRepository.buscarPorCursoEAno(curso, ano);
+    //}
 
     @GetMapping("/buscar")
-    public List<Topico> buscar(@RequestParam String curso, @RequestParam int ano) {
-        return topicoRepository.buscarPorCursoEAno(curso, ano);
+    public List<DadosListagemDoTopico> buscar(
+            @RequestParam String curso,
+            @RequestParam int ano) {
+
+        return topicoRepository.buscarPorCursoEAno(curso, ano)
+                .stream()
+                .map(t -> new DadosListagemDoTopico(
+                        t.getId(),
+                        t.getTitulo(),
+                        t.getMensagem(),
+                        t.getDataCriacao(),
+                        t.getEstado(),
+                        t.getAutor(),
+                        t.getCurso()
+                ))
+                .toList();
     }
 
+
+
     @GetMapping("/paginado")
-    public Page<Topico> listarPaginado(
+    public Page<DadosListagemDoTopico> listarPaginado(
             @PageableDefault(
                     size = 10,
                     sort = "dataCriacao",
                     direction = Sort.Direction.ASC
             ) Pageable pageable) {
 
-        return topicoRepository.findAll(pageable);
+        return topicoRepository
+                .findAll(pageable)
+                .map(t -> new DadosListagemDoTopico(
+                        t.getId(),
+                        t.getTitulo(),
+                        t.getMensagem(),
+                        t.getDataCriacao(),
+                        t.getEstado(),
+                        t.getAutor(),
+                        t.getCurso()
+                ));
+
+
     }
 
     @GetMapping("/{id}")
     public ResponseEntity<?> detalhar(@PathVariable Long id) {
 
-        return topicoRepository.findById(id)
-                .map(topico -> ResponseEntity.ok(topico))
-                .orElseGet(() -> ResponseEntity.notFound().build());
+        Optional<Topico> topico = topicoRepository.findById(id);
+
+        if (topico.isPresent()) {
+            Topico t = topico.get();
+            return ResponseEntity.ok(new DadosDetalhamentoDoTopico(
+                    t.getId(),
+                    t.getTitulo(),
+                    t.getMensagem(),
+                    t.getDataCriacao(),
+                    t.getEstado(),
+                    t.getAutor(),
+                    t.getCurso()
+            ));
+        }
+
+        return ResponseEntity.notFound().build();
     }
 
     @PutMapping("/{id}")
     @Transactional
     public ResponseEntity<?> atualizar(
             @PathVariable Long id,
-            @RequestBody @Valid Topico dadosAtualizados) {
+            @RequestBody @Valid DadosAtualizacaoDoTopico dados) {
 
         Optional<Topico> optionalTopico = topicoRepository.findById(id);
 
@@ -96,24 +187,24 @@ public class TopicoController {
         // Regra de negócio: não permitir duplicados
         boolean existeDuplicado =
                 topicoRepository.existsByTituloAndMensagem(
-                        dadosAtualizados.getTitulo(),
-                        dadosAtualizados.getMensagem()
+                        dados.titulo(),
+                        dados.mensagem()
                 );
 
         if (existeDuplicado &&
-                !(topico.getTitulo().equals(dadosAtualizados.getTitulo()) &&
-                        topico.getMensagem().equals(dadosAtualizados.getMensagem()))) {
+                !(topico.getTitulo().equals(dados.titulo()) &&
+                        topico.getMensagem().equals(dados.mensagem()))) {
 
             return ResponseEntity
                     .status(HttpStatus.CONFLICT)
                     .body("Tópico duplicado");
         }
 
-        topico.setTitulo(dadosAtualizados.getTitulo());
-        topico.setMensagem(dadosAtualizados.getMensagem());
-        topico.setAutor(dadosAtualizados.getAutor());
-        topico.setCurso(dadosAtualizados.getCurso());
-        topico.setEstado(dadosAtualizados.getEstado());
+        topico.setTitulo(dados.titulo());
+        topico.setMensagem(dados.mensagem());
+        topico.setAutor(dados.autor());
+        topico.setCurso(dados.curso());
+        topico.setEstado(dados.estado());
 
         return ResponseEntity.ok(topico);
     }
