@@ -49,7 +49,6 @@ public class TopicoController {
                 dados.autor(),
                 dados.curso());
 
-        //topico.setDataCriacao(LocalDateTime.now());
 
         // Salvar no banco de dados
         Topico topicoSalvo = topicoRepository.save(topico);
@@ -74,14 +73,6 @@ public class TopicoController {
     }
 
 
-    //public List<Topico> listarTopicos() {
-       // return topicoRepository.findAll();
-    //}
-
-    //@GetMapping("/recentes")
-    //public List<Topico> listarRecentes() {
-      //  return topicoRepository.findTop10ByOrderByDataCriacaoAsc();
-    //}
 
     @GetMapping("/recentes")
     public List<DadosListagemDoTopico> listarRecentes() {
