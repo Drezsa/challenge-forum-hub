@@ -1,6 +1,7 @@
 package com.alura.forumhub.controller;
 
 import com.alura.forumhub.dto.DadosAutenticacao;
+import com.alura.forumhub.dto.DadosTokenJWT;
 import com.alura.forumhub.model.Usuario;
 import com.alura.forumhub.service.TokenService;
 import jakarta.validation.Valid;
@@ -39,7 +40,9 @@ public class AutenticacaoController {
 
         var tokenJWT = tokenService.gerarToken(usuario);
 
-        return ResponseEntity.ok(tokenJWT);
+        return ResponseEntity.ok(
+                new DadosTokenJWT(tokenJWT)
+        );
     }
 }
 
